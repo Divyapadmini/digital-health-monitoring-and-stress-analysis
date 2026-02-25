@@ -19,7 +19,7 @@ app.secret_key = "super_secure_secret_key"
 # Database Config
 app.config["MYSQL_HOST"] = "localhost"
 app.config["MYSQL_USER"] = "root"
-app.config["MYSQL_PASSWORD"] = "Divya@1611"
+app.config["MYSQL_PASSWORD"] = "your my sql password"
 app.config["MYSQL_DB"] = "healthcare"
 app.config["MYSQL_CURSORCLASS"] = "DictCursor"
 mysql = MySQL(app)
@@ -27,9 +27,9 @@ mysql = MySQL(app)
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 465
 app.config['MAIL_USE_SSL'] = True
-app.config['MAIL_USERNAME'] = '175divya@gmail.com'
-app.config['MAIL_PASSWORD'] = 'dqks nqcz ljil mlpd'
-app.config['MAIL_DEFAULT_SENDER'] = '175divya@gmail.com'
+app.config['MAIL_USERNAME'] = 'your email'
+app.config['MAIL_PASSWORD'] = ' your app password'
+app.config['MAIL_DEFAULT_SENDER'] = 'your email'
 mail = Mail(app)
 # Scheduler Config
 scheduler = BackgroundScheduler()
@@ -1610,4 +1610,5 @@ def stop_facial_session():
         return jsonify({"error": str(e)}), 500
     
 if __name__ == "__main__":
+
     app.run(host="0.0.0.0", port=5000, debug=True)
