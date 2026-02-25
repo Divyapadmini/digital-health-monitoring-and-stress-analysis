@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — AI Health{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== HERO SECTION ===== -->
+<section class="dash-hero">
+  <div class="dash-hero-text">
+    <h1>Welcome back</h1>
+    <p>Your personal Healthcare Assistant</p>
+  </div>
+
+  <!-- IMAGE PLACEHOLDER -->
+  <div class="dash-hero-image">
+    <!-- Carousel: replace src with your images in static/images/ (example: ex1.jpg, ex2.jpg, ex3.jpg) -->
+    <div class="carousel" id="heroCarousel" aria-roledescription="carousel">
+      <div class="slides">
+        <div class="slide">
+          <img src="{{ url_for('static', filename='images/exercise2.jpg') }}" alt="Exercise 1">
+          <div class="tip">Quick Tip: 5 minutes of stretching improves circulation.</div>
+        </div>
+        <div class="slide">
+          <img src="{{ url_for('static', filename='images/exercise3.jpg') }}" alt="Exercise 2">
+          <div class="tip">Try a short walk to reset focus and mood.</div>
+        </div>
+        <div class="slide">
+          <img src="{{ url_for('static', filename='images/exercise4.jpg') }}" alt="Exercise 3">
+          <div class="tip">Practice deep breathing for 1–2 minutes.</div>
+        </div>
+      </div>
+      <div class="dots" id="heroDots"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== QUICK STATS ===== -->
+<section class="dash-stats">
+  <div class="stat-card">
+    <div class="stat-icon"><i class="fas fa-heartbeat"></i></div>
+    <div>
+      <h3>Blood Pressure</h3>
+      <p class="stat-value">120 / 80</p>
+      <span class="stat-muted">Last reading</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon"><i class="fas fa-weight-scale"></i></div>
+    <div>
+      <h3>BMI</h3>
+      <p class="stat-value">21.9</p>
+      <span class="stat-muted">Healthy range</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon"><i class="fas fa-brain"></i></div>
+    <div>
+      <h3>Mental Status</h3>
+      <p class="stat-value">Stable</p>
+      <span class="stat-muted">Assessment</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+    <div>
+      <h3>Appointments</h3>
+      <p class="stat-value">2</p>
+      <span class="stat-muted">Upcoming</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MAIN FEATURES GRID ===== -->
+<section class="dash-grid">
+
+  <a href="{{ url_for('bloodpressure') }}" class="feature-card">
+    <div class="feature-text">
+      <h3>Blood Pressure Tracker</h3>
+      <p>Monitor your heart health with smart insights.</p>
+    </div>
+    <div class="feature-image" style="background-image: url('{{ url_for('static', filename='images/beat.jpeg') }}')"></div>
+  </a>
+
+  <a href="{{ url_for('bmi') }}" class="feature-card">
+    <div class="feature-text">
+      <h3>BMI Calculator</h3>
+      <p>Understand your body composition clearly.</p>
+    </div>
+    <div class="feature-image" style="background-image: url('{{ url_for('static', filename='images/hydration.jpeg') }}')"></div>
+  </a>
+
+  <a href="{{ url_for('facial_expression') }}" class="feature-card">
+    <div class="feature-text">
+      <h3>Facial Expression Analysis</h3>
+      <p>Emotion and Stress detection.</p>
+    </div>
+    <div class="feature-image" style="background-image: url('{{ url_for('static', filename='images/OIP.jpeg') }}')"></div>
+  </a>
+
+  <a href="{{ url_for('chat_endpoint') }}" class="feature-card">
+    <div class="feature-text">
+      <h3>Mental Health Chat</h3>
+      <p>Talk openly and understand your emotional reflections.</p>
+    </div>
+    <div class="feature-image" style="background-image: url('{{ url_for('static', filename='images/mental-health.jpg') }}')"></div>
+  </a>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Simple carousel auto-advance left-to-right every 3 seconds
+(() => {
+  const carousel = document.getElementById('heroCarousel');
+  if (!carousel) return;
+  const slidesWrap = carousel.querySelector('.slides');
+  const slides = Array.from(carousel.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('heroDots');
+  let idx = 0;
+
+  // build dots
+  slides.forEach((_, i) => {
+    const d = document.createElement('div'); d.className = 'dot';
+    d.addEventListener('click', () => { goTo(i); });
+    dotsWrap.appendChild(d);
+  });
+
+  function updateDots(){
+    Array.from(dotsWrap.children).forEach((d,i)=> d.classList.toggle('active', i===idx));
+  }
+
+  function goTo(i){ idx = (i + slides.length) % slides.length; slidesWrap.style.transform = `translateX(-${idx*100}%)`; updateDots(); }
+
+  // start auto-advance
+  let t = setInterval(()=> goTo(idx+1), 3000);
+
+  // pause on hover
+  carousel.addEventListener('mouseenter', ()=> clearInterval(t));
+  carousel.addEventListener('mouseleave', ()=> { clearInterval(t); t = setInterval(()=> goTo(idx+1), 3000); });
+
+  // init
+  goTo(0);
+})();
+</script>
+{% endblock %}

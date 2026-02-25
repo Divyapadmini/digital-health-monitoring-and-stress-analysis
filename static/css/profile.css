@@ -1,0 +1,287 @@
+/* ============================================================
+   ==================== PROFILE PAGE CSS ====================
+   ============================================================ */
+
+:root {
+  --primary: #0f766e;
+  --primary-dark: #115e59;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --text: #0f172a;
+  --muted: #64748b;
+  --shadow: 0 18px 50px rgba(15, 118, 110, 0.15);
+  --radius: 1.4rem;
+  --success-bg: #ecfdf5;
+  --success-border: #10b981;
+  --success-text: #065f46;
+  --error-bg: #fef2f2;
+  --error-border: #ef4444;
+  --error-text: #7f1d1d;
+}
+
+/* ============================================================
+   ==================== GLOBAL STYLES =======================
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--text);
+}
+
+/* ============================================================
+   ==================== LAYOUT & CONTAINERS ==================
+   ============================================================ */
+
+.profile-page {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 2.5rem 1rem;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  padding: 1.8rem;
+}
+
+/* ============================================================
+   ==================== TYPOGRAPHY ==========================
+   ============================================================ */
+
+.card h2,
+.card h3 {
+  margin: 0 0 1rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.profile-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.profile-muted {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ============================================================
+   ==================== PROFILE HEADER =======================
+   ============================================================ */
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+}
+
+.profile-header img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  object-fit: cover;
+}
+
+/* ============================================================
+   ==================== FORM ELEMENTS =======================
+   ============================================================ */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-group label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+/* ============================================================
+   ==================== BUTTONS ==============================
+   ============================================================ */
+
+.primary-btn {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  border: none;
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+  transition: opacity 0.3s ease;
+}
+
+.primary-btn:hover {
+  opacity: 0.95;
+}
+
+.primary-btn:active {
+  opacity: 0.9;
+}
+
+/* ============================================================
+   ==================== ALERTS & MESSAGES ====================
+   ============================================================ */
+
+.alert-success {
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.alert-error {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+/* ============================================================
+   ==================== CHARTS ================================
+   ============================================================ */
+
+.chart-wrap {
+  height: 320px;
+  position: relative;
+}
+
+/* ============================================================
+   ==================== UTILITIES ============================
+   ============================================================ */
+
+.mt-2 {
+  margin-top: 2rem;
+}
+
+/* ============================================================
+   ==================== RESPONSIVE DESIGN ====================
+   ============================================================ */
+
+@media (max-width: 1024px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .profile-page {
+    padding: 1.5rem 0.8rem;
+  }
+
+  .card {
+    padding: 1.2rem;
+  }
+
+  .profile-header img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .chart-wrap {
+    height: 280px;
+  }
+
+  .primary-btn {
+    padding: 0.7rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-page {
+    padding: 1rem 0.5rem;
+  }
+
+  .card {
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  .card h2,
+  .card h3 {
+    font-size: 1.3rem;
+  }
+
+  .profile-header {
+    gap: 0.8rem;
+  }
+
+  .profile-header img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .profile-name {
+    font-size: 1rem;
+  }
+
+  .chart-wrap {
+    height: 240px;
+  }
+}

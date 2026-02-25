@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Appointments • AI Health{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/appointments.css') }}">
+{% endblock %}
+{% block content %}
+<div class="appointments-page">
+
+  <header class="appointments-header">
+    <h1>Your Appointments</h1>
+    <p>Plan, track, and manage your medical visits</p>
+  </header>
+
+  <div class="appointments-layout">
+
+    <!-- LEFT : SCHEDULER (Appointments list & form) -->
+    <section class="scheduler-section">
+
+      <div class="scheduler-header">
+        <h2>Appointments</h2>
+        <button id="showScheduleBtn" class="btn-primary">+ Schedule</button>
+      </div>
+
+      <!-- FORM -->
+      <div id="appointmentForm" class="appointment-form">
+       <div class="appointment-card">
+        <div class="form-grid">
+          <input id="title" placeholder="Appointment Title *">
+          <input id="doctor_name" placeholder="Doctor / Clinic">
+          <input type="date" id="date">
+          <input type="time" id="time">
+          <input type="number" id="duration" value="30" placeholder="Duration (min)">
+          <input id="location" placeholder="Location">
+        </div>
+
+        <textarea id="notes" placeholder="Notes / Reason"></textarea>
+      <div class="emergency-toggle">
+  <button type="button" id="notify_emergency" class="btn-secondary">
+    Allow emergency email
+  </button>
+  <input type="hidden" id="notify_emergency_flag" value="false">
+</div>
+
+        <div class="form-actions">
+          <button id="saveBtn" class="btn-primary">Save</button>
+          <button id="cancelBtn" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+      </div>
+
+      <h3 class="section-title">Upcoming</h3>
+      <div id="upcoming" class="appointment-list"></div>
+
+      <h3 class="section-title">Past & Completed</h3>
+      <div id="past" class="appointment-list"></div>
+
+    </section>
+
+    <!-- RIGHT : CALENDAR (sticky) -->
+    <section class="calendar-section">
+      <div class="calendar-card">
+        <div class="calendar-header">
+          <button id="prevMonth">‹</button>
+          <h3 id="calendarTitle"></h3>
+          <button id="nextMonth">›</button>
+        </div>
+
+        <div class="calendar-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span>
+          <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+
+        <div id="calendarDays" class="calendar-days"></div>
+
+        <div id="calendarDetails" class="calendar-details hidden"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.addEventListener('scroll', () => 
+  document.querySelector('.navbar')?.classList.toggle('scrolled', window.scrollY > 50)
+);
+
+const appointmentForm = document.getElementById('appointmentForm'),
+      saveBtn = document.getElementById('saveBtn'),
+      showScheduleBtn = document.getElementById('showScheduleBtn'),
+      cancelBtn = document.getElementById('cancelBtn'),
+      upcomingEl = document.getElementById('upcoming'),
+      pastEl = document.getElementById('past');
+
+let calendarCursor = new Date(), appointmentsMap = {};
+
+async function loadAppointments() {
+  try {
+    const res = await fetch('/api/appointments');
+    if (!res.ok) throw new Error('Failed to fetch');
+    const data = await res.json();
+    const now = new Date();
+
+    appointmentsMap = {};
+    const formatDate = (apt) => new Date(apt.appointment_date.replace(' ', 'T'));
+    
+    data.forEach(apt => {
+      const date = formatDate(apt);
+      const key = date.toISOString().slice(0,10);
+      if (!appointmentsMap[key]) appointmentsMap[key] = [];
+      appointmentsMap[key].push({...apt, __dateObj: date});
+    });
+
+    upcomingEl.innerHTML = pastEl.innerHTML = '';
+
+    data.forEach(apt => {
+      const date = formatDate(apt);
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `
+  <b>${apt.title}</b> (${apt.status})<br>
+  ${apt.doctor_name ? 'Doctor: ' + apt.doctor_name + '<br>' : ''}
+  ${date.toLocaleString()}<br>
+  ${apt.location ? 'Location: ' + apt.location + '<br>' : ''}
+  ${apt.notes ? 'Notes: ' + apt.notes + '<br>' : ''}
+  <div class="appointment-actions">
+    ${apt.status === 'scheduled' ? `<button class="btn-primary btn-small" onclick="complete(${apt.id})">Complete</button>` : ''}
+    <button class="btn-primary btn-small" onclick="del(${apt.id})">Delete</button>
+  </div>`;
+      (date >= now && apt.status === 'scheduled') ? upcomingEl.appendChild(div) : pastEl.appendChild(div);
+    });
+
+    renderCalendar(calendarCursor);
+  } catch (err) {
+    console.error('Error loading appointments:', err);
+    upcomingEl.innerHTML = pastEl.innerHTML = '';
+  }
+}
+
+function formatKeyFromDate(d) { return d.toISOString().slice(0,10); }
+
+function renderCalendar(cursor) {
+  const year = cursor.getFullYear(), month = cursor.getMonth();
+  const first = new Date(year, month, 1), startDay = first.getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const todayKey = formatKeyFromDate(new Date());
+
+  document.getElementById('calendarTitle').textContent = first.toLocaleString(undefined, {month: 'long', year: 'numeric'});
+
+  const container = document.getElementById('calendarDays');
+  container.innerHTML = '';
+
+  for (let i = 0; i < startDay; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'day inactive';
+    container.appendChild(cell);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const cellDate = new Date(year, month, d);
+    const key = formatKeyFromDate(cellDate);
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    if (key === todayKey) cell.classList.add('today');
+
+    if (appointmentsMap[key]) {
+      if (appointmentsMap[key].some(a => a.status === 'scheduled' && new Date(a.appointment_date) >= new Date())) 
+        cell.classList.add('has-apt');
+      if (appointmentsMap[key].some(a => a.status === 'completed')) 
+        cell.classList.add('completed-day');
+    }
+
+    cell.textContent = d;
+    cell.onclick = () => showDateDetails(key);
+    container.appendChild(cell);
+  }
+}
+
+function showDateDetails(key) {
+  const details = document.getElementById('calendarDetails');
+  const list = appointmentsMap[key] || [];
+  if (!list.length) { details.classList.add('hidden'); return; }
+  
+  details.classList.remove('hidden');
+  details.innerHTML = `<h4>${new Date(key).toDateString()}</h4>`;
+  list.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'calendar-item';
+    div.innerHTML = `<b>${a.title}</b> — ${new Date(a.appointment_date).toLocaleTimeString()}<br>${a.doctor_name||''}`;
+    details.appendChild(div);
+  });
+}
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth()-1, 1);
+  renderCalendar(calendarCursor);
+});
+
+document.getElementById('nextMonth').addEventListener('click', () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth()+1, 1);
+  renderCalendar(calendarCursor);
+});
+
+const showForm = () => {
+  appointmentForm.classList.add('show');
+  upcomingEl.classList.add('appointments-hidden');
+  pastEl.classList.add('appointments-hidden');
+};
+
+const hideForm = () => {
+  appointmentForm.classList.remove('show');
+  upcomingEl.classList.remove('appointments-hidden');
+  pastEl.classList.remove('appointments-hidden');
+};
+
+showScheduleBtn?.addEventListener('click', showForm);
+cancelBtn?.addEventListener('click', hideForm);
+
+const del = (id) => fetch('/api/appointments/' + id, {method: 'DELETE'}).then(() => loadAppointments());
+const complete = (id) => fetch('/api/appointments/' + id + '/status', {
+  method: 'PUT',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({status: 'completed'})
+}).then(() => loadAppointments());
+
+saveBtn.onclick = async () => {
+  try {
+    const title = document.getElementById('title').value;
+    const doctor_name = document.getElementById('doctor_name').value;
+    const date = document.getElementById('date').value;
+    const time = document.getElementById('time').value;
+    const duration = document.getElementById('duration').value;
+    const location = document.getElementById('location').value;
+    const notes = document.getElementById('notes').value;
+
+    if (!title || !date || !time) return alert("Title, Date, and Time are required!");
+
+    const appointment_date = new Date(date + 'T' + time);
+    const pad = (n) => String(n).padStart(2, '0');
+    const mysqlDate = `${appointment_date.getFullYear()}-${pad(appointment_date.getMonth() + 1)}-${pad(appointment_date.getDate())} ${pad(appointment_date.getHours())}:${pad(appointment_date.getMinutes())}:${pad(appointment_date.getSeconds())}`;
+
+    const res = await fetch('/api/appointments', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title, doctor_name, appointment_date: mysqlDate, duration_minutes: duration, location, notes, notify_emergency: document.getElementById('notify_emergency_flag')?.value === 'true'})
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      alert(document.getElementById('notify_emergency').checked 
+        ? (data.emergency_sent ? 'Appointment scheduled — emergency contact notified by email.' : 'Appointment scheduled. Emergency contact was NOT notified — please set an emergency email in your profile.')
+        : 'Appointment scheduled successfully!');
+      hideForm();
+      loadAppointments();
+    } else {
+      alert("Error: " + (data.error || "Unknown error"));
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Failed to schedule appointment. Check console for details.");
+  }
+};
+
+loadAppointments();
+
+const notifyBtn = document.getElementById('notify_emergency');
+const notifyFlag = document.getElementById('notify_emergency_flag');
+
+if (notifyBtn && notifyFlag) {
+  notifyBtn.addEventListener('click', () => {
+    const enabled = notifyFlag.value === 'true';
+    notifyFlag.value = (!enabled).toString();
+    notifyBtn.textContent = enabled ? 'Allow emergency email' : 'Emergency email enabled';
+    notifyBtn.classList.toggle('btn-primary', !enabled);
+  });
+}
+
+</script>
+{% endblock %}

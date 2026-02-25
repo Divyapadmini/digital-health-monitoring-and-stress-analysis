@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}My Profile • AI Health{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+  <div class="profile-grid">
+
+    <!-- LEFT COLUMN -->
+    <div>
+
+      <div class="card">
+        <h3>Appointments Timeline</h3>
+        <div class="chart-wrap">
+          <canvas id="apptChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <h3>Security</h3>
+        <form method="POST" action="/profile/change-password" onsubmit="return validatePassword(this)">
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" name="current_password" required>
+          </div>
+
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="new_password" required>
+          </div>
+
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input type="password" name="confirm_password" required>
+          </div>
+
+          <button class="primary-btn" style="margin-top:1rem">Change Password</button>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="card">
+      <h2>My Profile</h2>
+
+      <div class="profile-header">
+        <img src="{{ gravatar_url }}">
+        <div>
+          <div class="profile-name">{{ user_profile.name or email }}</div>
+          {% if user_profile.updated_at %}
+          <div class="profile-muted">
+            Updated {{ user_profile.updated_at.strftime('%d %b %Y') }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if error %}<div class="alert-error">{{ error }}</div>{% endif %}
+      {% if success %}<div class="alert-success">Profile updated successfully</div>{% endif %}
+
+      <form method="POST" onsubmit="return validateProfile(this)">
+        <input type="hidden" name="action" value="save_profile">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input name="name" value="{{ user_profile.name or '' }}">
+          </div>
+
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" name="age" value="{{ user_profile.age or '' }}">
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <select name="gender">
+              <option value="">Select</option>
+              <option value="M" {% if user_profile.gender=='M' %}selected{% endif %}>Male</option>
+              <option value="F" {% if user_profile.gender=='F' %}selected{% endif %}>Female</option>
+              <option value="O" {% if user_profile.gender=='O' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Blood Type</label>
+            <select name="blood_type">
+              <option value="">Select</option>
+              {% for bt in ['A+','A-','B+','B-','O+','O-','AB+','AB-'] %}
+              <option value="{{bt}}" {% if user_profile.blood_type==bt %}selected{% endif %}>{{bt}}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Address</label>
+          <textarea name="address">{{ user_profile.address or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Emergency Contact Email</label>
+          <input name="emergency_email" value="{{ user_profile.emergency_email or '' }}">
+        </div>
+
+        <button class="primary-btn" style="margin-top:1.2rem">Save Profile</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+function validateProfile(){ return true; }
+function validatePassword(form){
+  if(form.new_password.value !== form.confirm_password.value){
+    alert("Passwords do not match");
+    return false;
+  }
+  return true;
+}
+
+let apptChartInstance=null;
+
+async function loadAppointmentsChart(){
+  try{
+    const res=await fetch('/api/appointments');
+    if(!res.ok) throw new Error("API error");
+
+    const data=await res.json();
+    if(!data.length) return;
+
+    const byDate={};
+    data.forEach(a=>{
+      if(!a.appointment_date) return;
+      const d=new Date(a.appointment_date).toLocaleDateString();
+      byDate[d]=(byDate[d]||0)+1;
+    });
+
+    const labels=Object.keys(byDate);
+    const counts=Object.values(byDate);
+
+    if(apptChartInstance) apptChartInstance.destroy();
+
+    apptChartInstance=new Chart(document.getElementById('apptChart'),{
+      type:'bar',
+      data:{
+        labels,
+        datasets:[{
+          data:counts,
+          backgroundColor:'#0f766e',
+          borderRadius:8
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{ legend:{display:false} },
+        scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } } }
+      }
+    });
+  }catch(e){
+    console.warn("Chart not loaded:",e);
+  }
+}
+
+loadAppointmentsChart();
+</script>
+{% endblock %}

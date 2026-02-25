@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Facial Expression — AI Health{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/facial-expression.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="card">
+  <h2>Facial Expression Recognition</h2>
+  <p class="muted">Camera feed with live emotion detection overlay (AI-based).</p>
+  <!-- SECTION 1: CHAT (embedded) -->
+  <div id="chatSection" class="card">
+    <h4>Check-in Chat (required)</h4>
+    <p class="muted">Please chat for at least <strong id="requiredCount">10</strong> messages so we can better assess your state.</p>
+    <div class="chat-wrapper">
+      <div>
+        <div class="chat-header">
+          <div class="icon"><i class="fas fa-heart"></i></div>
+          <div>
+            <h3>Your Support Companion</h3>
+            <span>Listening with empathy and care</span>
+          </div>
+        </div>
+        <div class="chat-body" id="embeddedChatMessages" style="height:160px; overflow:auto;">
+          <div class="message bot">
+            <div class="avatar bot">AI</div>
+            <div>
+              <div class="bubble">Hello. I’m really glad you’re here. What’s been on your mind lately?</div>
+              <div class="time">Just now</div>
+            </div>
+          </div>
+        </div>
+        <div class="chat-input" style="padding:8px;">
+          <input id="embeddedMessageInput" placeholder="Type what you’re feeling…" autocomplete="off">
+          <button id="embeddedSendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+        <div class="chat-status-bar">
+          <div style="flex:1; color:var(--muted)">Messages: <strong id="chatCount">0</strong> / <strong id="chatTarget">10</strong></div>
+          <div id="chatStatus" class="muted">Waiting for messages…</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: insights (mirrors chat.html) -->
+      <div>
+        <div class="insights-card">
+          <h4>Emotional Reflections</h4>
+          <p class="muted">Based on your conversation — to help you understand yourself better</p>
+           <div id="embeddedInsights"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LANGUAGE SELECTION + BP QUICK INPUT -->
+  <div class="language-bp-grid">
+    <div id="languageSelectCard" class="card">
+      <h4>Select Your Language</h4>
+      <select id="selectedLanguage" disabled>
+        <option value="en">English</option>
+        <option value="hi">Hindi</option>
+        <option value="ta">Tamil</option>
+      </select>
+      <button id="confirmLanguage" class="primary" disabled>Confirm</button>
+    </div>
+    <div id="bpInputCard" class="card">
+      <h4>📊 Blood Pressure Tracking</h4>
+      <p class="muted">Record BP during session for more accurate stress analysis</p>
+      <div class="bp-input-grid">
+        <div>
+          <label>Systolic (mmHg)</label>
+          <input id="bpSystolic" type="number" placeholder="120" min="60" max="200">
+        </div>
+        <div>
+          <label>Diastolic (mmHg)</label>
+          <input id="bpDiastolic" type="number" placeholder="80" min="40" max="130">
+        </div>
+      </div>
+      <button id="submitBpBtn">Submit BP Reading</button>
+      <div id="bpHistory"></div>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:16px">
+
+    <!-- VIDEO + CANVAS -->
+    <div class="video-canvas-wrapper" style="position:relative; width:640px; height:480px; background:#000; border-radius:8px; overflow:hidden;">
+      <video id="video" autoplay muted playsinline style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;"></video>
+      <canvas id="overlay" style="position:absolute; top:0; left:0; width:100%; height:100%;"></canvas>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-column">
+      <button id="startBtn" class="primary" disabled>Start Camera</button>
+      <button id="stopBtn" class="primary" disabled>Stop Camera</button>
+      <label>Session Duration (sec)</label>
+      <input id="sessionTimer" type="number" value="120" min="10" max="600">
+
+      <!-- live circular countdown (updates while session runs) -->
+      <div id="liveCountdown">
+        <svg width="56" height="56" class="circle-svg">
+          <circle cx="28" cy="28" r="24" stroke="#eee" stroke-width="6" fill="none"></circle>
+          <circle id="liveCountdownCircle" cx="28" cy="28" r="24" stroke="#4caf50" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="150.72" stroke-dashoffset="150.72"></circle>
+        </svg>
+        <div>
+          <div style="font-size:0.9rem; color:var(--muted)">Remaining</div>
+          <div id="liveCountdownLabel">0s</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS -->
+    <div class="status-column">
+      <div class="card">
+        <h3>Live Emotion</h3>
+        <div id="emotionText">—</div>
+        <div id="confidenceText">Confidence: —</div>
+        <div id="mentalState">Status: Idle</div>
+      </div>
+      <!-- VOICE-BASED LIVE EMOTION -->
+      <div class="card">
+        <h3>Voice Stress (AI Model)</h3>
+        <div id="audioStressScore">—</div>
+        <div id="voiceStatus">Voice analyzer: idle</div>
+      </div>
+    </div>
+
+    <canvas id="emotionChart" height="120"></canvas>
+    <!-- SESSION SUMMARY + RECOMMENDED SUPPORT ROW -->
+<!-- MAIN ANALYSIS GRID -->
+<div class="analysis-grid">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-column">
+
+    <!-- SESSION SUMMARY -->
+    <div id="sessionSummary" class="card">
+      <h3>Session Summary</h3>
+
+<div class="kpi-grid">
+
+  <div class="kpi-card">
+    <div class="kpi-title">Mental Status</div>
+    <div class="kpi-value" id="summaryStatus">—</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-title">Dominant Emotion</div>
+    <div class="kpi-value" id="summaryEmotion">—</div>
+  </div>
+
+  <!-- SESSION TIME CIRCLE -->
+  <div class="kpi-card">
+    <div class="kpi-title">Session Time</div>
+    <svg width="90" height="90" class="circle-svg">
+      <circle cx="45" cy="45" r="38" stroke="#eee" stroke-width="6" fill="none"></circle>
+      <circle id="summaryCountdownCircle"
+              cx="45" cy="45" r="38"
+              stroke="#2196f3"
+              stroke-width="6"
+              fill="none"
+              stroke-linecap="round"
+              stroke-dasharray="238.76"
+              stroke-dashoffset="238.76">
+      </circle>
+    </svg>
+    <div id="summaryCountdownLabel" class="countdown-label">0s</div>
+  </div>
+
+  <!-- STRESS LEVEL CIRCLE -->
+  <div class="kpi-card">
+    <div class="kpi-title">Stress Level</div>
+    <svg width="90" height="90" class="circle-svg">
+      <circle cx="45" cy="45" r="38" stroke="#eee" stroke-width="6" fill="none"></circle>
+      <circle id="stressCircle"
+              cx="45" cy="45" r="38"
+              stroke="#f44336"
+              stroke-width="6"
+              fill="none"
+              stroke-linecap="round"
+              stroke-dasharray="238.76"
+              stroke-dashoffset="238.76">
+      </circle>
+    </svg>
+    <div class="countdown-label"><span id="summaryStress">0%</span></div>
+  </div>
+
+</div>
+
+<!-- STRESS MODALITY BREAKDOWN -->
+<div class="card">
+  <h4>Stress Breakdown by Source</h4>
+  <div class="stress-breakdown-grid">
+    <div class="stress-modality-card">
+      <div class="stress-modality-label">Facial Expression</div>
+      <div class="stress-modality-value" id="modalityFacial">—%</div>
+      <div class="stress-modality-weight">25% weight</div>
+    </div>
+    <div class="stress-modality-card">
+      <div class="stress-modality-label">Voice Tone</div>
+      <div class="stress-modality-value" id="modalityAudio">—%</div>
+      <div class="stress-modality-weight">25% weight</div>
+    </div>
+    <div class="stress-modality-card">
+      <div class="stress-modality-label">Chat/Text</div>
+      <div class="stress-modality-value" id="modalityText">—%</div>
+      <div class="stress-modality-weight">30% weight</div>
+    </div>
+    <div class="stress-modality-card">
+      <div class="stress-modality-label">Blood Pressure</div>
+      <div class="stress-modality-value" id="modalityBp">—%</div>
+      <div class="stress-modality-weight">20% weight</div>
+    </div>
+  </div>
+</div>
+
+<!-- RELIABILITY INDICATOR -->
+<div class="card">
+  <div class="reliability-header">
+    <div>
+      <h4>Assessment Reliability</h4>
+      <div class="muted">Based on data completeness and consistency</div>
+    </div>
+    <div>
+      <div class="reliability-score" id="reliabilityScore">—%</div>
+      <div id="reliabilityStatus" class="muted">Collecting data...</div>
+    </div>
+  </div>
+  <div class="reliability-bar-wrapper">
+    <div id="reliabilityBar"></div>
+  </div>
+</div>
+
+    </div>
+
+    <!-- YOUTUBE VIDEO (UNDER SUMMARY) -->
+    <div class="card">
+      <h4>Guided Video</h4>
+      <iframe id="youtubeFrame" height="320" allow="encrypted-media"></iframe>
+      <p class="muted" id="guidedLink"></p>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-column">
+    <div id="interventionCard" class="card">
+      <h3>Recommended Support</h3>
+      <iframe id="spotifyFrame" height="620" allow="encrypted-media"></iframe>
+      <p class="muted" id="spotifyLink"></p>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/facial-expression.js') }}"></script>
+{% endblock %}

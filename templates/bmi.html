@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}BMI • BMR • TDEE — AI Health{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bmi.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+{% endblock %}
+
+{% block content %}
+<div class="bmi-shell">
+
+  <h1>Metabolic Health</h1>
+  <p class="subtitle">BMI • BMR • TDEE Calculator</p>
+
+  <div class="bmi-main">
+
+    <!-- LEFT: INPUTS -->
+    <div class="calculator-card">
+
+      <div class="inputs-grid">
+
+        <div class="input-group">
+          <label>Height</label>
+          <input type="number" id="height" placeholder="170">
+          <span class="unit">cm</span>
+        </div>
+
+        <div class="input-group">
+          <label>Weight</label>
+          <input type="number" id="weight" placeholder="70">
+          <span class="unit">kg</span>
+        </div>
+
+        <div class="input-group">
+          <label>Age</label>
+          <input type="number" id="age" placeholder="28">
+        </div>
+
+        <div class="input-group">
+          <label>Gender</label>
+          <select id="gender">
+            <option value="">Select</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label>Activity Level</label>
+          <select id="activity">
+            <option value="1.2">Sedentary</option>
+            <option value="1.375" selected>Lightly Active</option>
+            <option value="1.55">Moderately Active</option>
+            <option value="1.725">Very Active</option>
+            <option value="1.9">Extremely Active</option>
+          </select>
+        </div>
+
+      </div>
+
+      <button class="btn-calc" onclick="calculateAll()">
+        <i class="fas fa-calculator"></i> Calculate
+      </button>
+
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div class="bmi-result-panel">
+
+      <h3>Your Result</h3>
+<div class="bmi-gauge-card">
+  <h3 class="result-title">Your Result</h3>
+
+  <div class="bmi-gauge">
+<svg viewBox="0 0 240 140">
+
+  <!-- Background semicircle -->
+  <path
+    d="M20 120
+       A100 100 0 0 1 220 120"
+    class="arc-bg"/>
+
+  <!-- Underweight (180° → 135°) -->
+  <path
+    d="M20 120
+       A100 100 0 0 1 49.3 49.3"
+    class="arc under"/>
+
+  <!-- Normal (135° → 90°) -->
+  <path
+    d="M49.3 49.3
+       A100 100 0 0 1 120 20"
+    class="arc normal"/>
+
+  <!-- Overweight (90° → 45°) -->
+  <path
+    d="M120 20
+       A100 100 0 0 1 190.7 49.3"
+    class="arc over"/>
+
+  <!-- Obese (45° → 0°) -->
+  <path
+    d="M190.7 49.3
+       A100 100 0 0 1 220 120"
+    class="arc obese"/>
+
+  <!-- Needle -->
+  <line x1="120" y1="120" x2="120" y2="55"
+        class="needle" id="bmiNeedle"/>
+  <circle cx="120" cy="120" r="6" class="needle-dot"/>
+
+</svg>
+
+
+
+    <div class="gauge-labels">
+      <span>Under</span>
+      <span>Normal</span>
+      <span>Over</span>
+      <span>Obese</span>
+    </div>
+  </div>
+</div>
+
+      <div class="big-value" id="sideBMI">—</div>
+      <div class="result-category" id="sideCategory">—</div>
+
+      <div class="divider"></div>
+
+      <p class="muted" id="sideInsight">
+        Enter details to get Insights.
+      </p>
+
+      <div class="side-stats">
+        <p><strong>BMR:</strong> <span id="sideBMR">—</span> kcal/day</p>
+        <p><strong>TDEE:</strong> <span id="sideTDEE">—</span> kcal/day</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- BMI CATEGORY SLIDER -->
+  <section class="bmi-categories">
+    <h2>BMI Categories</h2>
+
+    <div class="bmi-slider" id="bmiSlider">
+
+      <div class="bmi-card">
+        <h4>Underweight</h4>
+        <p>&lt; 18.5</p>
+      </div>
+
+      <div class="bmi-card">
+        <h4>Normal</h4>
+        <p>18.5 – 24.9</p>
+      </div>
+
+      <div class="bmi-card">
+        <h4>Overweight</h4>
+        <p>25 – 29.9</p>
+      </div>
+
+      <div class="bmi-card">
+        <h4>Obese</h4>
+        <p>≥ 30</p>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const getBMICategory = (bmi) => 
+    bmi < 18.5 ? {text: "Underweight", color: "#3b82f6"} :
+    bmi < 25 ? {text: "Normal", color: "#10b981"} :
+    bmi < 30 ? {text: "Overweight", color: "#f59e0b"} :
+    {text: "Obese", color: "#ef4444"};
+
+  const calculateBMI = (h, w) => (w / ((h / 100) ** 2)).toFixed(1);
+  
+  const calculateBMR = (w, h, a, g) => 
+    g === "male" ? 10*w + 6.25*h - 5*a + 5 : 10*w + 6.25*h - 5*a - 161;
+  
+  const updateDisplay = (bmi, bmr, tdee, cat) => {
+    sideBMI.textContent = bmi;
+    sideBMI.style.color = cat.color;
+    sideCategory.textContent = cat.text;
+    sideCategory.style.color = cat.color;
+    sideBMR.textContent = Math.round(bmr);
+    sideTDEE.textContent = tdee;
+    sideInsight.innerHTML = `Your BMI indicates <strong>${cat.text}</strong>. Maintain healthy nutrition and activity.`;
+  };
+
+  const calculateAll = () => {
+    const {value: h} = height, {value: w} = weight, {value: a} = age, {value: g} = gender;
+    if (!h || !w || !a || !g) return alert("Fill all required fields");
+
+    const bmi = calculateBMI(h, w);
+    const cat = getBMICategory(bmi);
+    const bmr = calculateBMR(w, h, a, g);
+    const tdee = Math.round(bmr * parseFloat(activity.value));
+
+    updateDisplay(bmi, bmr, tdee, cat);
+    setBMIGauge(parseFloat(bmi));
+  };
+
+  const setBMIGauge = (bmi) => {
+    const angle = bmi < 18.5 ? -90 + (bmi/18.5)*45 :
+                  bmi < 25 ? -45 + ((bmi-18.5)/6.5)*45 :
+                  bmi < 30 ? ((bmi-25)/5)*45 :
+                  45 + Math.min((bmi-30)/10, 1)*45;
+    document.getElementById('bmiNeedle').style.transform = `rotate(${angle}deg)`;
+  };
+
+  window.addEventListener('load', () =>
+    setTimeout(() => bmiSlider.scrollBy({left: 650, behavior: 'smooth'}), 3000)
+  );
+</script>
+{% endblock %}

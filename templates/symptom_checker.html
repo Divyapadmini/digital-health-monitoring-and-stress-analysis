@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Symptom Checker • AI Health{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/symptom-checker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="symptom-container">
+  <section class="symptom-page">
+    <header class="page-header">
+      <h1>AI Symptom Checker</h1>
+      <p>Describe your symptoms for personalized, AI-powered health insights. Always consult a doctor for professional advice.</p>
+    </header>
+
+    <div class="symptom-layout">
+      <!-- Left: Input + Results -->
+      <div class="main-card">
+        <!-- Symptom Input -->
+        <div class="input-section">
+          <form method="POST" id="symptomForm">
+            <label for="symptom-input">Symptoms</label>
+            <div class="symptom-input-wrapper">
+              <input type="text" id="symptom-input" placeholder="Type your symptoms (e.g., headache, fever)…" autocomplete="off">
+              <div id="suggestions" class="suggestions"></div>
+            </div>
+
+            <div id="selected-symptoms" class="selected-symptoms"></div>
+
+            <label for="days" style="margin-top: 2rem;">Duration (days)</label>
+            <input type="number" id="days" name="days" min="1" class="duration-input" required>
+
+            <button type="submit" class="primary btn-analyze">
+              Analyze Symptoms
+            </button>
+          </form>
+        </div>
+
+        <!-- Results -->
+        <div id="resultCard" class="{% if not result %}hidden{% endif %}">
+          <div class="empathy-panel">
+            <h3>We’re here to help</h3>
+            <p id="empathyText"></p>
+          </div>
+
+          {% if result and not result.error %}
+            <div class="result-header">
+              <span class="tag" style="font-size: 20px; color: rgb(15, 51, 39);">Likely Condition</span>
+              <h2>{{ result.disease.replace('_', ' ') }}</h2>
+              <div class="confidence-badge">{{ result.confidence }}% Confidence</div>
+            </div>
+
+            <p class="description" style="margin: 1.5rem 0; color: #475569;">{{ result.description }}</p>
+
+            <div class="alert {% if result.confidence <= 70 %}danger{% endif %}">
+              {{ result.condition_msg }}
+            </div>
+
+            <div class="section">
+              <h4>Recommended Precautions</h4>
+              <ul>
+                {% for p in result.precautions %}
+                  <li>{{ p }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="section-muted">
+              <h4>Other Possible Conditions</h4>
+              <ul>
+                {% for d in result.top_predictions %}
+                  <li>{{ d.disease.replace('_', ' ') }} — {{ d.confidence }}%</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if not result %}
+          <p style="text-align: center; color: #64748b; font-size: 1.1rem;">
+            Enter your symptoms above and click <strong>Analyze Symptoms</strong> to get started.
+          </p>
+        {% endif %}
+      </div>
+
+      <!-- Right: Auto-running Health Tips Carousel -->
+      <aside class="health-tips-card">
+        <h3>Daily Health Tips</h3>
+
+        <div class="tips-wrapper">
+          <div class="tips-track" id="tipsTrack">
+            <div class="tip-card">
+              <img src="{{ url_for('static', filename='images/mental-health.jpg') }}" alt="Mental wellness illustration">
+              <div class="tip-content">
+                <span class="tip-badge">Mental Wellness</span>
+                <h4>Pause, Breathe, Reset</h4>
+                <p>If thoughts feel overwhelming, try the 4-7-8 breathing technique: inhale for 4 seconds, hold for 7, exhale for 8.</p>
+              </div>
+            </div>
+
+            <div class="tip-card">
+              <img src="{{ url_for('static', filename='images/exercise2.jpg') }}" alt="Person exercising">
+              <div class="tip-content">
+                <span class="tip-badge">Physical Activity</span>
+                <h4>Move Every Hour</h4>
+                <p>Even a short 3-minute walk boosts circulation, reduces stress hormones, and sharpens focus.</p>
+              </div>
+            </div>
+
+            <div class="tip-card">
+              <img src="{{ url_for('static', filename='images/sleep.jpeg') }}" alt="Peaceful sleep">
+              <div class="tip-content">
+                <span class="tip-badge">Sleep Hygiene</span>
+                <h4>Prioritize Consistent Sleep</h4>
+                <p>A regular sleep schedule supports immunity, mood, and memory. Aim for the same bedtime nightly.</p>
+              </div>
+            </div>
+
+            <div class="tip-card">
+              <img src="{{ url_for('static', filename='images/hydration.jpeg') }}" alt="Glass of water">
+              <div class="tip-content">
+                <span class="tip-badge">Hydration</span>
+                <h4>Stay Ahead of Thirst</h4>
+                <p>Mild dehydration can cause fatigue and anxiety. Drink water regularly throughout the day.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="carousel-dots" id="carouselDots"></div>
+      </aside>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// ==================== SYMPTOM AUTOCOMPLETE + CHIPS ====================
+const symptoms = {{ cols|tojson }};
+const input = document.getElementById("symptom-input");
+const suggestionsDiv = document.getElementById("suggestions");
+const selectedBox = document.getElementById("selected-symptoms");
+let selected = [];
+
+const updateHiddenInputs = () => {
+  document.querySelectorAll('input[name="symptoms[]"]').forEach(el => el.remove());
+  const form = document.getElementById("symptomForm");
+  selected.forEach(s => {
+    const hidden = document.createElement("input");
+    Object.assign(hidden, { type: "hidden", name: "symptoms[]", value: s });
+    form.appendChild(hidden);
+  });
+};
+
+const hideSuggestions = () => suggestionsDiv.style.display = "none";
+const showSuggestions = () => suggestionsDiv.style.display = "block";
+
+input?.addEventListener("input", () => {
+  const val = input.value.trim().toLowerCase();
+  suggestionsDiv.innerHTML = "";
+  if (!val) return hideSuggestions();
+
+  const matches = symptoms.filter(s => 
+    s.toLowerCase().includes(val) && !selected.includes(s)
+  ).slice(0, 8);
+
+  if (!matches.length) return hideSuggestions();
+
+  matches.forEach(s => {
+    const item = document.createElement("div");
+    item.className = "suggestion-item";
+    item.textContent = s.replace(/_/g, " ");
+    
+    item.onclick = () => {
+      selected.push(s);
+      const chip = document.createElement("div");
+      chip.className = "symptom-chip";
+      chip.innerHTML = `<span>${s.replace(/_/g, " ")}</span><button type="button">&times;</button>`;
+      
+      chip.querySelector("button").onclick = (e) => {
+        e.stopPropagation();
+        selected = selected.filter(x => x !== s);
+        chip.remove();
+        updateHiddenInputs();
+      };
+      
+      selectedBox.appendChild(chip);
+      input.value = "";
+      hideSuggestions();
+      updateHiddenInputs();
+    };
+    
+    suggestionsDiv.appendChild(item);
+  });
+
+  showSuggestions();
+});
+
+document.addEventListener("click", (e) => {
+  if (!input.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+    hideSuggestions();
+  }
+});
+
+/* ================================
+   AI EMPATHY MESSAGE
+================================ */
+const empathyMessages = [
+  "It’s completely normal to worry about your health — you’re doing the right thing.",
+  "You’re not alone. Many people experience symptoms like this.",
+  "Taking action early is a positive step. Let’s understand this together.",
+  "Health concerns can feel overwhelming, but support is available.",
+  "Your well-being matters. Thank you for trusting us."
+];
+
+const empathyText = document.getElementById("empathyText");
+empathyText && (empathyText.textContent = 
+  empathyMessages[Math.floor(Math.random() * empathyMessages.length)]
+);
+
+// ==================== VERTICAL AUTO-SCROLL HEALTH TIPS ====================
+const tipsWrapper = document.querySelector(".tips-wrapper");
+if (tipsWrapper) {
+  let scrollPosition = 0;
+  setInterval(() => {
+    scrollPosition += 260;
+    if (scrollPosition >= tipsWrapper.scrollHeight - tipsWrapper.clientHeight) {
+      scrollPosition = 0;
+    }
+    tipsWrapper.scrollTo({ top: scrollPosition, behavior: "smooth" });
+  }, 3500);
+}
+</script>
+
+{% endblock %}

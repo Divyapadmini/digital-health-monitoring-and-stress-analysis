@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Email Verification • AI Health</title>
+
+  <!-- Use SAME CSS as login -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="login-box">
+
+    <!-- LEFT SIDE -->
+    <div class="left-panel">
+      <h1>AI Health</h1>
+      <p>Secure Email Verification</p>
+
+      <div class="illustration">
+        <img src="{{ url_for('static', filename='images/login.png') }}" alt="Verification">
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="right-panel">
+      <h2>Verify Your Email</h2>
+      <p class="subtitle">
+        Enter the 6-digit code sent to your email
+      </p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if error %}
+        <div class="flash error">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST">
+
+        <div class="form-group">
+          <label>Verification Code</label>
+          <input
+            type="text"
+            name="code"
+            placeholder="000000"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            required
+            autofocus
+          >
+        </div>
+
+        <button type="submit" class="btn-login">
+          <i class="fas fa-check-circle"></i> Verify Email
+        </button>
+
+      </form>
+
+      <div class="footer-links">
+        Didn’t receive the code?
+        <a href="#">Resend</a>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

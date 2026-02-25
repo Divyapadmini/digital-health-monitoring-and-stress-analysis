@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login • AI Health</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="login-box">
+
+    <!-- LEFT SIDE -->
+    <div class="left-panel">
+      <h1>AI Health</h1>
+      <p>Your Smart Healthcare Companion</p>
+
+      <div class="illustration">
+        <img src="{{ url_for('static', filename='images/login.png') }}" alt="Healthcare Team">
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="right-panel">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Sign in to access your health dashboard</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if error %}
+        <div class="flash error">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="you@example.com" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn-login">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+      </form>
+
+      <div class="footer-links">
+        <a href="{{ url_for('forgot_password') }}">Forgot password?</a><br><br>
+        Don't have an account? <a href="{{ url_for('signup') }}">Create one</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

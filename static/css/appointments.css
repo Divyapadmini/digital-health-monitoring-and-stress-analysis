@@ -1,0 +1,310 @@
+/* ===============================
+   APPOINTMENTS PAGE
+   =============================== */
+
+body {
+  background: linear-gradient(
+    rgba(225, 246, 244, 0.78),
+    rgba(255, 255, 255, 0.82)
+  ),
+  url("/static/images/appointment.jpg") center / cover no-repeat fixed;
+}
+
+.appointments-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 3rem;
+}
+
+.appointments-header {
+  text-align: left;
+  margin-bottom: 1.2rem;
+}
+
+.appointments-header h1 {
+  font-size: 2.2rem;
+  color: rgb(1, 15, 10);
+  font-weight: 900;
+  margin: 0 0 6px 0;
+}
+
+.appointments-header p {
+  color: var(--muted);
+  margin: 0 0 12px 0;
+}
+
+.appointments-layout {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 28px;
+  align-items: start;
+}
+
+.calendar-card,
+.scheduler-header {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  padding: 18px;
+}
+
+.scheduler-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.scheduler-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.scheduler-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border: none;
+  color: #191111;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.calendar-card {
+  position: sticky;
+  top: 90px;
+  height: fit-content;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.calendar-header button {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.calendar-days .day {
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 600;
+}
+
+.calendar-days .day.inactive {
+  opacity: 0.35;
+}
+
+.calendar-days .day.today {
+  box-shadow: inset 0 0 0 2px rgba(31, 143, 107, 0.12);
+  font-weight: 800;
+}
+
+.calendar-days .day.has-apt {
+  position: relative;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+}
+
+.calendar-days .day.has-apt::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.calendar-days .day.completed-day {
+  background: linear-gradient(135deg, #4caf50, #2e7d32);
+  color: #fff;
+  position: relative;
+}
+
+.calendar-days .day.completed-day::after {
+  content: "✓";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.appointment-card {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.form-grid input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.btn-secondary {
+  background: rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.appointment-form {
+  display: none;
+}
+
+.appointment-form.show {
+  display: block;
+}
+
+.appointment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.appointment-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.appointment-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+}
+
+.appointment-list .item {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.appointment-list .item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Compact action group for appointment items */
+.appointment-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+/* Small button variant used in lists */
+.btn-small {
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  border-radius: 8px;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-top: 1.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.emergency-toggle {
+  margin-top: 12px;
+}
+
+.calendar-item {
+  padding: 8px 0;
+}
+.calendar-details {
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+}
+
+.calendar-details.hidden {
+  display: none;
+}

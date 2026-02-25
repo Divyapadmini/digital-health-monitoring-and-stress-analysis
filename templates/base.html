@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}AI Health{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="sidebar">
+    <div class="logo">AI Health</div>
+    <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}"><i class="fas fa-home"></i> Home</a>
+    <a href="{{ url_for('bmi') }}" class="{% if request.path == '/bmi' %}active{% endif %}"><i class="fas fa-calculator"></i> BMI</a>
+    <a href="{{ url_for('bloodpressure') }}" class="{% if request.path == '/bloodpressure' %}active{% endif %}"><i class="fas fa-heartbeat"></i> Blood Pressure</a>
+    <a href="{{ url_for('symptom_checker') }}" class="{% if request.path == '/symptom-checker' %}active{% endif %}"><i class="fas fa-stethoscope"></i> Symptoms</a>
+    <a href="{{ url_for('appointments') }}" class="{% if request.path == '/appointments' %}active{% endif %}"><i class="fas fa-calendar"></i> Appointments</a>
+    <a href="{{ url_for('facial_expression') }}" class="{% if request.path == '/facial-expression' %}active{% endif %}"><i class="fas fa-face-smile"></i> Facial Scan</a>
+    <a href="{{ url_for('profile') }}" class="{% if request.path == '/profile' %}active{% endif %}"><i class="fas fa-user"></i> Profile</a>
+    {% if email %}
+      <a href="{{ url_for('logout') }}" class="{% if request.path == '/logout' %}active{% endif %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    {% endif %}
+  </div>
+
+  <header class="header">
+    <div class="user-avatar">
+      <img src="{{ gravatar_url|default(url_for('static', filename='images/symptom.png')) }}" alt="User avatar" style="width:40px;height:40px;border-radius:50%;object-fit:cover">
+    </div>
+  </header>
+
+ <main class="container">
+ <!-- Offset for sidebar -->
+    {% block content %}{% endblock %}
+  </main>
+
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

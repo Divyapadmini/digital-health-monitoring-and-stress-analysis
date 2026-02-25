@@ -1,0 +1,981 @@
+/* ============================================================
+   ==================== SYMPTOM CHECKER CSS ==================
+   ============================================================ */
+
+:root {
+  --primary: #10b981;
+  --primary-dark: #065f46;
+  --surface: #ffffff;
+  --bg: #f8fafc;
+  --muted: #64748b;
+  --text: #0f172a;
+  --glass: rgba(255, 255, 255, 0.9);
+  --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.08);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --radius-xl: 1.5rem;
+  --radius-lg: 1rem;
+  --radius-md: 0.75rem;
+}
+
+/* ============================================================
+   ==================== GLOBAL STYLES =======================
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(
+    rgba(215, 244, 241, 0.78),
+    rgba(255, 255, 255, 0.82)
+  ),
+  url("/static/images/doctor.jpg") center / cover no-repeat fixed;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--text);
+}
+
+/* ============================================================
+   ==================== LAYOUT & CONTAINERS ==================
+   ============================================================ */
+
+.symptom-container {
+  padding: 2px 52px 52px;
+  margin-top: 0;
+  max-width: 3600px;
+  backdrop-filter: blur(1px);
+}
+
+.symptom-page {
+  max-width: 2500px;
+  margin: 0 auto;
+  padding: 1rem 1rem 5rem;
+}
+
+.symptom-layout {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 32px;
+  align-items: start;
+}
+
+/* ============================================================
+   ==================== PAGE HEADER ==========================
+   ============================================================ */
+
+.page-header {
+  text-align: center;
+  margin-bottom: 3.5rem;
+  padding-top: 1.5rem;
+}
+
+.page-header h1 {
+  color: rgb(7, 20, 16);
+  font-weight: 900;
+  font-size: 2.7rem;
+  letter-spacing: -0.5px;
+  margin-bottom: 0.8rem;
+}
+
+.page-header p {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  max-width: 760px;
+  margin: 0 auto;
+  color: #334155;
+}
+
+/* ============================================================
+   ==================== MAIN CARD ============================
+   ============================================================ */
+
+.main-card {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  min-height: 720px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* ============================================================
+   ==================== INPUT SECTION =======================
+   ============================================================ */
+
+.input-section {
+  margin-top: 0;
+  padding: 24px;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  margin-bottom: 2rem;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-lg);
+}
+
+.input-section label {
+  display: block;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+.input-section label:first-child {
+  margin-top: 0;
+}
+
+.input-section label:not(:first-of-type) {
+  margin-top: 1.6rem;
+}
+
+/* ============================================================
+   ==================== FORM INPUTS ==========================
+   ============================================================ */
+
+.symptom-input-wrapper {
+  position: relative;
+}
+
+.symptom-input-wrapper input,
+.duration-input {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.symptom-input-wrapper input:focus,
+.duration-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+/* ============================================================
+   ==================== SUGGESTIONS ===========================
+   ============================================================ */
+
+.suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 20;
+  display: none;
+}
+
+.suggestion-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.suggestion-item:hover {
+  background-color: rgba(16, 185, 129, 0.1);
+}
+
+/* ============================================================
+   ==================== SYMPTOM CHIPS =======================
+   ============================================================ */
+
+.selected-symptoms {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.symptom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--primary);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-right: 8px;
+  margin-top: 8px;
+}
+
+.symptom-chip button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.symptom-chip button:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* ============================================================
+   ==================== BUTTONS ==============================
+   ============================================================ */
+
+.btn-analyze {
+  width: 100%;
+  margin-top: 24px;
+  padding: 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary), #059669);
+  color: white;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-analyze:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px rgba(16, 185, 129, 0.35);
+}
+
+.btn-analyze:active {
+  transform: translateY(0);
+}
+
+/* ============================================================
+   ==================== RESULTS ==============================
+   ============================================================ */
+
+#resultCard {
+  animation: fadeUp 0.6s ease;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.empathy-panel {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.12),
+    rgba(255, 255, 255, 0.7)
+  );
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  margin-bottom: 1.5rem;
+}
+
+.empathy-panel h3,
+.health-tips-card h3 {
+  font-size: 1.1rem;
+  margin-bottom: 6px;
+  color: var(--primary-dark);
+  font-weight: 800;
+}
+
+.result-header {
+  margin-bottom: 1.5rem;
+}
+
+.result-header h2 {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--primary-dark);
+  margin: 0.5rem 0;
+}
+
+.tag {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.2);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--primary-dark);
+  margin-bottom: 0.5rem;
+}
+
+.confidence-badge {
+  display: inline-block;
+  background: var(--primary);
+  color: white;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.alert {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  margin: 1.5rem 0;
+  font-weight: 600;
+  background: rgba(16, 185, 129, 0.12);
+  border-left: 4px solid var(--primary);
+  color: var(--primary-dark);
+}
+
+.alert.danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-left-color: #ef4444;
+  color: #7f1d1d;
+}
+
+.section {
+  margin: 2rem 0;
+}
+
+.section h4 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 1rem;
+}
+
+.section ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.section li {
+  padding: 8px 0 8px 24px;
+  position: relative;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.section li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.section-muted {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 104, 81, 0.12),
+    rgba(169, 252, 202, 0.7)
+  );
+  padding: 16px;
+  border-radius: var(--radius-md);
+  margin: 1.5rem 0;
+}
+
+.section-muted h4 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 0.8rem;
+}
+
+.section-muted ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.section-muted li {
+  padding: 6px 0 6px 20px;
+  position: relative;
+  color: #475569;
+  font-size: 0.95rem;
+}
+
+.section-muted li::before {
+  content: "→";
+  position: absolute;
+  left: 0;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* ============================================================
+   ==================== HEALTH TIPS CARD =====================
+   ============================================================ */
+
+.health-tips-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-xl);
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-md);
+  height: fit-content;
+}
+
+.health-tips-card h3 {
+  font-size: 1.4rem;
+  margin-bottom: 14px;
+}
+
+/* ============================================================
+   ==================== TIPS SCROLL ===========================
+   ============================================================ */
+
+.tips-wrapper {
+  height: 520px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+
+.tips-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tips-wrapper::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 3px;
+}
+
+.tips-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.3);
+  border-radius: 3px;
+}
+
+.tips-wrapper::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.5);
+}
+
+.tips-track {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform: none !important;
+}
+
+.tip-card {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+
+.tip-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.tip-card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}
+
+.tip-content {
+  padding: 0 4px;
+}
+
+.tip-badge {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--primary-dark);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.tip-content h4 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.tip-content p {
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  background: #cbd5e1;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.dot.active {
+  background: var(--primary);
+}
+
+/* ============================================================
+   ==================== UTILITIES =============================
+   ============================================================ */
+
+.hidden {
+  display: none !important;
+}
+
+#resultCard + p {
+  margin-top: 2.5rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 1.1rem;
+}
+
+/* ============================================================
+   ==================== RESPONSIVE DESIGN ====================
+   ============================================================ */
+
+@media (max-width: 1200px) {
+  .symptom-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .health-tips-card {
+    height: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .symptom-container {
+    padding: 2px 20px 40px;
+  }
+
+  .page-header h1 {
+    font-size: 2rem;
+  }
+
+  .main-card {
+    padding: 20px;
+    min-height: auto;
+  }
+
+  .input-section {
+    padding: 16px;
+  }
+
+  .symptom-layout {
+    gap: 24px;
+  }
+
+  .health-tips-card {
+    padding: 18px;
+  }
+
+  .tips-wrapper {
+    height: 400px;
+  }
+
+  .btn-analyze {
+    padding: 14px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .symptom-container {
+    padding: 2px 12px 30px;
+  }
+
+  .page-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .page-header p {
+    font-size: 0.95rem;
+  }
+
+  .main-card {
+    padding: 16px;
+  }
+
+  .input-section {
+    padding: 12px;
+  }
+
+  .result-header h2 {
+    font-size: 1.4rem;
+  }
+
+  .section h4 {
+    font-size: 1rem;
+  }
+
+  .health-tips-card {
+    padding: 14px;
+  }
+
+  .health-tips-card h3 {
+    font-size: 1.2rem;
+  }
+
+  .tips-wrapper {
+    height: 320px;
+  }
+
+  .tip-card img {
+    height: 150px;
+  }
+}
+
+.symptom-container {
+  padding: 2px 52px 52px;
+  margin-top: 0%;
+  max-width: 3600px;
+  backdrop-filter: blur(1px);
+}
+
+.symptom-page {
+  max-width: 2500px;
+  margin: 0 auto;
+  padding: 1rem 1rem 5rem;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 3.5rem;
+  padding-top: 1.5rem;
+}
+
+.page-header h1 {
+  color: rgb(7, 20, 16);
+  font-weight: 900;
+  font-size: 2.7rem;
+  letter-spacing: -0.5px;
+  margin: 0 0 0.8rem 0;
+}
+
+.page-header p {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  max-width: 760px;
+  margin: 0 auto;
+  color: #334155;
+}
+
+.symptom-layout {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 32px;
+  align-items: start;
+}
+
+.main-card {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  min-height: 720px;
+  padding: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.input-section {
+  margin-top: 0;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  margin-bottom: 2rem;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+#resultCard {
+  animation: fadeUp 0.6s ease;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.input-section label {
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 8px;
+  display: block;
+  margin-top: 1.6rem;
+  font-size: 0.95rem;
+}
+
+.input-section label:first-child {
+  margin-top: 0;
+}
+
+.symptom-input-wrapper {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.symptom-input-wrapper input {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 260px;
+  overflow: auto;
+  z-index: 20;
+  display: none;
+  margin-top: 4px;
+}
+
+.suggestions.show {
+  display: block;
+}
+
+.suggestion-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.suggestion-item:hover {
+  background: rgba(31, 143, 107, 0.1);
+}
+
+.symptom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--primary);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-right: 8px;
+  margin-top: 8px;
+}
+
+.symptom-chip button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.symptom-chip button:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.primary.btn-analyze {
+  width: 100%;
+  margin-top: 24px;
+  padding: 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.primary.btn-analyze:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px rgba(16, 185, 129, 0.35);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.empathy-panel {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.12),
+    rgba(255, 255, 255, 0.7)
+  );
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  margin-bottom: 1.5rem;
+}
+
+.empathy-panel h3 {
+  font-size: 1.1rem;
+  margin: 0 0 6px 0;
+  color: var(--primary-dark);
+}
+
+.empathy-panel p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.health-tips-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-xl);
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-md);
+}
+
+.health-tips-card h3 {
+  margin: 0 0 14px 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--primary-dark);
+}
+
+.tips-wrapper {
+  height: 520px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+
+.tips-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tips-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+}
+
+.tips-track {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform: none !important;
+}
+
+.tip-card {
+  min-height: auto;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tip-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.tip-card img {
+  height: 200px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 8px 8px 0 0;
+  margin: -14px -14px 12px -14px;
+}
+
+.tip-content h4 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin: 0 0 0.4rem 0;
+}
+
+.tip-content p {
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  background: #cbd5e1;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dot.active {
+  background: var(--primary);
+  transform: scale(1.2);
+}
+
+.section-muted {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 104, 81, 0.12),
+    rgba(169, 252, 202, 0.7)
+  );
+  margin-bottom: 1.5rem;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  margin-top: 1.5rem;
+}

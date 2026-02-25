@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}Blood Pressure — AI Health{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bloodpressure.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="bp-shell">
+
+  <!-- HEADER -->
+  <div class="bp-header">
+    <div>
+      <h1>Blood Pressure</h1>
+      <p class="muted">Monitor and analyze your heart health</p>
+    </div>
+    <button class="primary-btn" onclick="toggleForm()">
+      <i class="fas fa-plus"></i> Add Reading
+    </button>
+  </div>
+
+  <!-- ADD FORM -->
+  <div id="bpForm" class="bp-form hidden">
+    <input type="number" id="systolic" placeholder="Systolic (mmHg)" aria-label="Systolic blood pressure in mmHg">
+    <input type="number" id="diastolic" placeholder="Diastolic (mmHg)" aria-label="Diastolic blood pressure in mmHg">
+    <input type="number" id="pulse" placeholder="Pulse (optional)" aria-label="Heart rate in beats per minute">
+    <textarea id="notes" placeholder="Notes (optional)" aria-label="Additional notes about your reading"></textarea>
+    <div class="form-actions">
+      <button class="primary-btn" onclick="saveLog()">Save</button>
+      <button class="ghost-btn" onclick="toggleForm()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="bp-kpis">
+    <div class="kpi-card">
+      <h5>Latest BP</h5>
+      <div class="kpi-value" id="kpiLatest">— / —</div>
+    </div>
+
+    <div class="kpi-card">
+      <h5>Average BP</h5>
+      <div class="kpi-value" id="kpiAvg">— / —</div>
+    </div>
+
+    <div class="kpi-card">
+      <h5>Pulse</h5>
+      <div class="kpi-value" id="kpiPulse">— bpm</div>
+    </div>
+
+    <div class="kpi-card">
+      <h5>Status</h5>
+      <div class="kpi-value status normal" id="kpiStatus">—</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="bp-main">
+
+    <!-- CENTER -->
+    <div class="bp-center">
+      <div class="card">
+        <div class="card-header">
+          <h3>Blood Pressure Trend</h3>
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-period="week">Week</button>
+            <button class="toggle-btn" data-period="month">Month</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="bpChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="bp-side">
+      <div class="card">
+        <h4>Current Status</h4>
+        <div class="status normal" id="sideStatus">Normal</div>
+        <p class="muted">Evaluated</p>
+      </div>
+
+      <div class="card">
+        <h4>Insight</h4>
+        <p id="aiInsight" class="muted">
+          Monitoring your recent trends...
+        </p>
+      </div>
+
+      <div class="card">
+        <h4>Last Recorded</h4>
+        <strong id="lastDate">—</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- LOGS -->
+  <div class="bp-logs-section">
+    <h3>Recent Readings</h3>
+    <div id="logs" class="bp-logs"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener('scroll', () => 
+  document.querySelector('.navbar')?.classList.toggle('scrolled', window.scrollY > 50)
+);
+
+const toggleForm = () => {
+  const f = document.getElementById('bpForm');
+  f.classList.toggle('hidden');
+  if (f.classList.contains('hidden'))
+    ['systolic','diastolic','pulse','notes'].forEach(id => document.getElementById(id).value = '');
+};
+
+const getCategory = (sys, dia) => {
+  sys = parseInt(sys, 10); dia = parseInt(dia, 10);
+  if (isNaN(sys) || isNaN(dia)) return {text: 'Invalid', class: ''};
+  if (sys < 120 && dia < 80) return {text: 'Normal', class: 'normal'};
+  if (sys >= 120 && sys < 130 && dia < 80) return {text: 'Elevated', class: 'elevated'};
+  if ((sys >= 130 && sys < 140) || (dia >= 80 && dia < 90)) return {text: 'Stage 1', class: 'stage1'};
+  return {text: 'Stage 2', class: 'stage2'};
+};
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return 'Unknown date';
+  const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? dateStr : d.toLocaleString();
+};
+
+const updateKPIs = (data) => {
+  if (!data?.length) return;
+  const latest = data[data.length - 1];
+  const cat = getCategory(latest.systolic, latest.diastolic);
+  const avgSys = Math.round(data.reduce((a, b) => a + b.systolic, 0) / data.length);
+  const avgDia = Math.round(data.reduce((a, b) => a + b.diastolic, 0) / data.length);
+  
+  document.getElementById('kpiLatest').innerText = `${latest.systolic} / ${latest.diastolic}`;
+  document.getElementById('kpiPulse').innerText = latest.pulse ? `${latest.pulse} bpm` : '—';
+  document.getElementById('kpiAvg').innerText = `${avgSys} / ${avgDia}`;
+  
+  const statusEl = document.getElementById('kpiStatus');
+  statusEl.innerText = cat.text;
+  statusEl.className = `kpi-value status ${cat.class}`;
+  
+  document.getElementById('sideStatus').innerText = cat.text;
+  document.getElementById('sideStatus').className = `status ${cat.class}`;
+  document.getElementById('lastDate').innerText = formatDate(latest.measured_at);
+};
+
+const loadLogs = async () => {
+  const logs = document.getElementById('logs');
+  logs.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin" style="font-size:2rem;opacity:0.6"></i><br>Loading readings...</div>';
+  
+  try {
+    const res = await fetch('/api/bp');
+    if (!res.ok) throw new Error('Server ' + res.status);
+    const data = await res.json();
+    logs.innerHTML = '';
+    
+    if (!Array.isArray(data) || !data.length) {
+      logs.innerHTML = '<div class="empty-state"><i class="fas fa-heartbeat" style="font-size:3rem;opacity:0.4;margin-bottom:1rem"></i><br>No readings yet.<br>Start tracking your blood pressure!</div>';
+      return;
+    }
+    
+    data.forEach(log => {
+      const cat = getCategory(log.systolic, log.diastolic);
+      const div = document.createElement('div');
+      div.className = 'log-item';
+      div.innerHTML = `
+        <div class="bp-big">${log.systolic} / ${log.diastolic}</div>
+        <span class="category ${cat.class}">${cat.text}</span>
+        ${log.pulse ? `<p><strong>Pulse:</strong> ${log.pulse} bpm</p>` : ''}
+        ${log.notes ? `<p class="notes-text">${log.notes}</p>` : ''}
+        <div class="meta">
+          <span>${formatDate(log.measured_at)}</span>
+          <button class="delete-btn" title="Delete" onclick="deleteLog(${log.id})"><i class="fas fa-trash"></i></button>
+        </div>`;
+      logs.appendChild(div);
+    });
+    updateKPIs(data);
+  } catch (e) {
+    console.error('Error loading BP logs:', e);
+    logs.innerHTML = `<div class="empty-state" style="color:#ef4444"><i class="fas fa-exclamation-triangle" style="font-size:2rem;margin-bottom:0.5rem"></i><br>Failed to load readings<br><small>${e.message}</small></div>`;
+  }
+};
+
+const saveLog = async () => {
+  const s = document.getElementById('systolic').value.trim();
+  const d = document.getElementById('diastolic').value.trim();
+  const p = document.getElementById('pulse').value.trim();
+  const n = document.getElementById('notes').value.trim();
+  
+  if (!s || !d) return alert('Systolic and Diastolic values are required!');
+  
+  const sys = parseInt(s, 10), dia = parseInt(d, 10);
+  if (isNaN(sys) || isNaN(dia)) return alert('Please enter valid numbers!');
+  if (sys < 70 || sys > 250) return alert('Systolic must be between 70-250 mmHg');
+  if (dia < 40 || dia > 150) return alert('Diastolic must be between 40-150 mmHg');
+  if (sys <= dia) return alert('Systolic must be greater than Diastolic!');
+  
+  try {
+    const res = await fetch('/api/bp', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({systolic: sys, diastolic: dia, pulse: p ? parseInt(p, 10) : null, notes: n || null})
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || 'Failed to save');
+    }
+    toggleForm();
+    loadLogs();
+    alert('Reading saved successfully!');
+  } catch (e) {
+    console.error('Error saving reading:', e);
+    alert('Error saving reading: ' + e.message);
+  }
+};
+
+const deleteLog = async (id) => {
+  if (!confirm('Are you sure?')) return;
+  try {
+    const res = await fetch(`/api/bp/${id}`, {method: 'DELETE'});
+    if (!res.ok) throw new Error('Failed to delete');
+    loadLogs();
+  } catch (e) {
+    console.error('Error deleting reading:', e);
+    alert('Error deleting reading: ' + e.message);
+  }
+};
+
+const getTrendInsight = (data) => {
+  if (!data || data.length < 2) return '';
+  
+  const sysValues = data.map(r => r.systolic);
+  const diaValues = data.map(r => r.diastolic);
+  const avgSys = sysValues.reduce((a, b) => a + b) / sysValues.length;
+  const avgDia = diaValues.reduce((a, b) => a + b) / diaValues.length;
+  const stdSys = Math.sqrt(sysValues.reduce((a, b) => a + Math.pow(b - avgSys, 2)) / sysValues.length);
+  const stdDia = Math.sqrt(diaValues.reduce((a, b) => a + Math.pow(b - avgDia, 2)) / diaValues.length);
+  
+  const first = data[0], last = data[data.length - 1];
+  const sysTrend = last.systolic - first.systolic;
+  const diaTrend = last.diastolic - first.diastolic;
+  
+  const categories = data.map(r => getCategory(r.systolic, r.diastolic).text);
+  const finalStage = categories[categories.length - 1];
+  const stagePersistence = Math.round((categories.filter(c => c === finalStage).length / categories.length) * 100);
+  
+  let insight = `Your average BP is ${Math.round(avgSys)}/${Math.round(avgDia)}.`;
+  if (stdSys < 8 && stdDia < 6) insight += ' Readings are stable.';
+  else insight += ` Variability: ±${Math.round(stdSys)}/${Math.round(stdDia)} mmHg.`;
+  if (sysTrend > 5 || diaTrend > 3) insight += ' ⚠ Upward trend detected.';
+  else if (sysTrend < -5 || diaTrend < -3) insight += ' ✓ Positive downward trend.';
+  if (stagePersistence >= 70) insight += ` ${finalStage} stage confirmed (${stagePersistence}% of readings).`;
+  
+  return insight;
+};
+
+let bpChartInstance = null;
+
+const loadBPChart = async (period = 'week') => {
+  try {
+    const res = await fetch('/api/bp');
+    const data = await res.json();
+    const sorted = data.sort((a, b) => new Date(a.measured_at) - new Date(b.measured_at));
+    
+    let filtered = sorted;
+    if (period === 'week') {
+      const d = new Date();
+      d.setDate(d.getDate() - 7);
+      filtered = sorted.filter(r => new Date(r.measured_at) >= d);
+    } else if (period === 'month') {
+      const d = new Date();
+      d.setMonth(d.getMonth() - 1);
+      filtered = sorted.filter(r => new Date(r.measured_at) >= d);
+    }
+    
+    const labels = filtered.map(r => new Date(r.measured_at).toLocaleDateString());
+    const sys = filtered.map(r => r.systolic);
+    const dia = filtered.map(r => r.diastolic);
+    const colorMap = {normal: '#059669', elevated: '#d97706', 'stage1': '#ea580c', 'stage2': '#dc2626', invalid: '#9ca3af'};
+    const pointColors = filtered.map(r => colorMap[getCategory(r.systolic, r.diastolic).class] || '#9ca3af');
+    
+    if (bpChartInstance) bpChartInstance.destroy();
+    
+    bpChartInstance = new Chart(document.getElementById('bpChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {label: 'Systolic', data: sys, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', fill: true, tension: 0.45, pointRadius: 4, pointBackgroundColor: pointColors, pointBorderColor: pointColors, pointBorderWidth: 2},
+          {label: 'Diastolic', data: dia, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.45, pointRadius: 4, pointBackgroundColor: pointColors, pointBorderColor: pointColors, pointBorderWidth: 2}
+        ]
+      },
+      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: 'top'}}, scales: {y: {suggestedMin: 60, suggestedMax: 180}}}
+    });
+    
+    updateKPIs(filtered);
+    if (filtered.length) {
+      const insight = getTrendInsight(filtered);
+      document.getElementById('aiInsight').innerHTML = `<strong>Insight:</strong> ${insight}`;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+};
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadBPChart(btn.dataset.period);
+  });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadLogs();
+  loadBPChart('week');
+});
+</script>
+{% endblock %}
